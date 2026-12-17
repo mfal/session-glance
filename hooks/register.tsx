@@ -11,6 +11,8 @@ import { COMMAND_ANSWER, COMMAND_DESCRIPTION, GUIDE, UPDATED, fillRequest, nudge
 
 const glance = atom({ plugin: 'session-glance', key: 'glance' } as const, EMPTY, { shape: 'glance-1' })
 const usage = atom({ plugin: 'session-glance', key: 'usage' } as const, { calls: 0, chars: 0 }, { shape: 'usage-1' })
+// Set when the person closes the pane: updates then stop reopening it until they open it again.
+const dismissed = atom({ plugin: 'session-glance', key: 'dismissed' } as const, false, { shape: 'dismissed-1' })
 
 export const register: Register = on => {
   // --- wrap_up gate ---------------------------------------------------------
@@ -48,7 +50,7 @@ export const register: Register = on => {
     })
     await $.command.register({ name: 'glance', description: COMMAND_DESCRIPTION })
     const saved = await read($, glance)
-    if (hasContent(saved)) void $.ui.open({ id: PANE, title: titleFor(saved, await read($, usage)) })
+    if (hasContent(saved) && !(await read($, dismissed))) void $.ui.open({ id: PANE, title: titleFor(saved, await read($, usage)) })
 
     return next(e)
   })
@@ -66,7 +68,7 @@ export const register: Register = on => {
     await update($, glance, () => next)
     const title = titleFor(next, await read($, usage))
     $.ui.status(title)
-    if (hasContent(next)) await $.ui.open({ id: PANE, title })
+    if (hasContent(next) && !(await read($, dismissed))) await $.ui.open({ id: PANE, title })
 
     return { result: UPDATED }
   })
@@ -76,6 +78,7 @@ export const register: Register = on => {
   on('prompt.submit', async ($, e, next) => {
     const word = e.text.trim().toLowerCase().replace(/[.!?]+$/, '')
     if (word !== 'glance') return next(e)
+    await update($, dismissed, () => false)
     void $.ui.open({ id: PANE, title: titleFor(await read($, glance), await read($, usage)) })
 
     return next({
@@ -88,9 +91,16 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'glance' }, async $ => {
+    await update($, dismissed, () => false)
     await $.ui.open({ id: PANE, title: titleFor(await read($, glance), await read($, usage)) })
 
     return { text: COMMAND_ANSWER }
+  })
+
+  on('ui.close', async ($, e, next) => {
+    if (e.id === PANE && e.origin.kind === 'person') await update($, dismissed, () => true)
+
+    return next(e)
   })
 
   // --- Pane -----------------------------------------------------------------

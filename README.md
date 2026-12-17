@@ -76,6 +76,7 @@ that changed the state. Every call replaces the whole pane.
 | `/glance` | opens the pane |
 | typing just `glance` | opens the pane and asks Claude to fill it with the full current state |
 | session start | reopens the pane if the session already has content |
+| closing the pane | keeps it closed: updates and session start no longer reopen it until `/glance` or `glance` |
 | `wrap_up` in a turn without a glance update | passes; once per turn Claude gets a hidden reminder to send the update before its closing message. No refusal, so the desktop app shows no tool error |
 
 State lives in `$.state` (per session): the glance, the user's collapse

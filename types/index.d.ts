@@ -10,6 +10,6 @@ export type Glance = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'session-glance': { glance: Shaped<Glance>; collapsed: Shaped<Record<string, boolean>>; usage: Shaped<{ calls: number; chars: number }> }
+    'session-glance': { glance: Shaped<Glance>; collapsed: Shaped<Record<string, boolean>>; usage: Shaped<{ calls: number; chars: number }>; dismissed: Shaped<boolean> }
   }
 }
